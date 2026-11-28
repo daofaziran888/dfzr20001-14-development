@@ -108,6 +108,7 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
   '翻动次数': '萎凋工序样例3',
   '失水率': '萎凋工序样例3',
   '萎凋时长': '萎凋工序样例3',
+  '批次号': 'BATCH-DEMO-WG01',
   '登记编号': 'WITH-0003',
   '负责人': '萎凋工序样例3',
   '生效版本': '萎凋工序样例3',
@@ -651,5 +652,29 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
   '登记编号': 'AUDI-0003',
   '负责人': '内审巡查样例3',
   '生效版本': '内审巡查样例3',
-  '备注说明': '内审巡查样例3'}]
+  '备注说明': '内审巡查样例3'}],
+    # 料筐台账：每个料筐绑定一个萎凋来源；同一组三筐等待出架过秤。
+    # 注意筐号 K-101 / K-102 共用同一台秤（秤号 SC-07），相同秤号不代表是同一个料筐。
+    "baskets": [
+        {
+            "id": 1, "筐号": "K-101", "筐组号": "WG01",
+            "withering_id": 3, "批次号": "BATCH-DEMO-WG01",
+            "weighing_status": "待过秤", "accepted_fixing_id": None,
+            "current_receipt_id": None,
+        },
+        {
+            "id": 2, "筐号": "K-102", "筐组号": "WG01",
+            "withering_id": 3, "批次号": "BATCH-DEMO-WG01",
+            "weighing_status": "待过秤", "accepted_fixing_id": None,
+            "current_receipt_id": None,
+        },
+        {
+            "id": 3, "筐号": "K-103", "筐组号": "WG01",
+            "withering_id": 3, "批次号": "BATCH-DEMO-WG01",
+            "weighing_status": "待过秤", "accepted_fixing_id": None,
+            "current_receipt_id": None,
+        },
+    ],
+    # 过秤联单：首次联单与补秤都写在这里，明细按料筐逐条留存证据。
+    "weigh_slips": [],
 }

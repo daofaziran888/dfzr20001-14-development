@@ -9,6 +9,10 @@
         <button class="btn primary" data-testid="open-create" type="button" @click="openCreate">
           登记{{ meta.entity }}
         </button>
+        <button v-if="meta.key === 'fixing'" class="btn" type="button"
+          data-testid="open-weigh-slip" @click="goWeighSlip">
+          按料筐接收/投叶
+        </button>
         <button class="btn" data-testid="export" type="button" @click="exportRows">
           导出{{ meta.name }}清单
         </button>
@@ -100,6 +104,14 @@
               @click="viewUpstream(row)" title="查看上游工序">
               查看上游
             </button>
+            <button
+              v-if="meta.key === 'fixing'"
+              class="link upstream-link"
+              type="button"
+              data-testid="view-baskets"
+              @click="viewFixingBaskets(row)" title="查看已入锅料筐">
+              已入锅料筐
+            </button>
           </td>
         </tr>
         <tr v-if="!rows.length">
@@ -109,6 +121,34 @@
         </tr>
       </tbody>
     </table>
+
+    <!-- 杀青记录已入锅料筐回查 -->
+    <div v-if="fixingBaskets.length" class="modal-backdrop" data-testid="fixing-baskets-modal">
+      <div class="modal">
+        <h3>杀青记录 #{{ fixingBasketEntryId }} 已入锅料筐</h3>
+        <table class="data-table">
+          <thead>
+            <tr><th>筐号</th><th>来源联单</th><th>回执#</th><th>净重(kg)</th><th>证据</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in fixingBaskets" :key="item.basket_code">
+              <td>{{ item.basket_code }}</td>
+              <td>{{ item.slip_no }}</td>
+              <td>{{ item.receipt_id }}</td>
+              <td>{{ item.net_weight }}</td>
+              <td>
+                <span v-if="item.receipt" :class="item.receipt.status === '合格' ? '' : 'error-text'">
+                  {{ item.receipt.status }}（毛{{ item.receipt.gross_weight }}/皮{{ item.receipt.tare_weight }}）
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="page-actions">
+          <button class="btn" type="button" @click="fixingBaskets = []">关闭</button>
+        </div>
+      </div>
+    </div>
 
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
@@ -145,6 +185,7 @@ import {
   runAction as applyAction,
 } from '@/api/backend-service'
 import { fetchTraceChain } from '@/api/pipeline-client'
+import { fetchFixingBaskets } from '@/api/weigh-slip-client'
 import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
@@ -175,6 +216,10 @@ const traceBatchNo = ref('')
 const traceChain = ref<any[]>([])
 const traceLoading = ref(false)
 const traceError = ref('')
+
+// 杀青按筐接收：已入锅料筐回查
+const fixingBaskets = ref<Array<Record<string, any>>>([])
+const fixingBasketEntryId = ref<number | null>(null)
 
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
@@ -277,6 +322,24 @@ function viewUpstream(row: EntryRow) {
   const upstreamId = row['上游记录ID']
   if (upstreamModule && upstreamId) {
     void router.push({ name: 'module', params: { moduleKey: String(upstreamModule) } })
+  }
+}
+
+function goWeighSlip() {
+  void router.push({ name: 'weigh-slips' })
+}
+
+async function viewFixingBaskets(row: EntryRow) {
+  errorMessage.value = ''
+  try {
+    const data = await fetchFixingBaskets(Number(row.id))
+    fixingBasketEntryId.value = Number(row.id)
+    fixingBaskets.value = data.items as Array<Record<string, any>>
+    if (!data.items.length) {
+      errorMessage.value = '该杀青记录尚无按料筐接收数据，可在「出架过秤联单」办理投叶'
+    }
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : '已入锅料筐查询失败'
   }
 }
 
